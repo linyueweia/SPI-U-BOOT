@@ -23,6 +23,7 @@ jobs:
       matrix:
         include:
           - {board: bdy-g98, profile: spi}
+          - {board: nsy-g68-plus, profile: spi}
           - {board: bdy-g98, profile: emmc}
           - {board: phx-r3588, profile: emmc}
           - {board: 9tripod-i3588, profile: emmc}

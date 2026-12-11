@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/dts-v1/;
+
+#include "rk3568-nsy-g68-plus-rkdev.dtsi"
+
+/ { model = "NSY-G68 Plus (ONLY SPI)"; };
+
+&sdhci {
+	status = "disabled";
+};

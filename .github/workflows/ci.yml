@@ -10,6 +10,7 @@ on:
         required: true
         options:
           - bdy-g98
+          - nsy-g68-plus
           - phx-r3588
           - 9tripod-i3588
           - aiui-3588
@@ -26,6 +27,14 @@ on:
           - default
           - spi
           - emmc
+      command:
+        description: 构建目标（boot=仅 U-Boot 快速验证，build=完整恢复镜像）
+        type: choice
+        required: true
+        default: build
+        options:
+          - build
+          - boot
       publish:
         description: 构建成功后发布
         type: boolean
@@ -46,6 +55,7 @@ jobs:
     env:
       RKDEV_BOARD: ${{ inputs.board }}
       RKDEV_PROFILE_INPUT: ${{ inputs.profile }}
+      RKDEV_COMMAND: ${{ inputs.command }}
     outputs:
       profile: ${{ steps.firmware.outputs.profile }}
       board_id: ${{ steps.image.outputs.board_id }}
@@ -113,15 +123,22 @@ jobs:
             cross=aarch64-linux-gnu-
           fi
           mkdir -p out
-          sudo env "PATH=$PATH" "RKDEV_BUILD_DATE=$RKDEV_BUILD_DATE" python3 -u .rkdev/tools/rkdev.py build --locked \
-            --board "$board" --profile "$RKDEV_PROFILE" --version "$version" --cross-compile="$cross" \
-            --firmware-dir "$RUNNER_TEMP/firmware" --jobs "$(nproc)" --out out \
-            2>&1 | tee out/build.log
+          rkdev_args="--locked --board $board --profile $RKDEV_PROFILE --cross-compile=$cross \
+            --firmware-dir $RUNNER_TEMP/firmware --jobs $(nproc) --out out"
+          if [[ "$RKDEV_COMMAND" == boot ]]; then
+            sudo env "PATH=$PATH" python3 -u .rkdev/tools/rkdev.py boot $rkdev_args 2>&1 | tee out/build.log
+          else
+            sudo env "PATH=$PATH" "RKDEV_BUILD_DATE=$RKDEV_BUILD_DATE" \
+              python3 -u .rkdev/tools/rkdev.py build $rkdev_args --version "$version" 2>&1 | tee out/build.log
+          fi
           board_id=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["board_id"])' "$board/board.json")
           echo "board_id=$board_id" >> "$GITHUB_OUTPUT"
           image="$board_id-v1-$RKDEV_PROFILE-$version"
-          python3 .rkdev/tools/rkdev.py verify --board "$board" --profile "$RKDEV_PROFILE" --image "out/$image.img"
+          if [[ "$RKDEV_COMMAND" != boot ]]; then
+            python3 .rkdev/tools/rkdev.py verify --board "$board" --profile "$RKDEV_PROFILE" --image "out/$image.img"
+          fi
       - name: Package verified firmware
+        if: inputs.command == 'build'
         env:
           RKDEV_BOARD_ID: ${{ steps.image.outputs.board_id }}
           RKDEV_PROFILE: ${{ steps.firmware.outputs.profile }}
@@ -148,7 +165,7 @@ jobs:
 
   release:
     name: 发布 ${{ inputs.board }}
-    if: github.ref == 'refs/heads/main' && inputs.publish
+    if: github.ref == 'refs/heads/main' && inputs.publish && inputs.command == 'build'
     needs: build
     runs-on: ubuntu-24.04
     concurrency:

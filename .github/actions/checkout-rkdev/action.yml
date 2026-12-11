@@ -6,7 +6,7 @@ runs:
   steps:
     - uses: actions/checkout@v4
       with:
-        repository: dqsq2e2/RKdev
-        ref: d8a5596d4784ebc56fe1661a93a15009adb112c9
+        repository: linyueweia/RKdev
+        ref: rk3568
         path: .rkdev
         persist-credentials: false

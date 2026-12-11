@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/dts-v1/;
+
+#include "rk3568-nsy-g68-plus-rkdev.dtsi"
+
+/* SPI-only boot: this board has no eMMC and boots from the on-board SPI NOR. */
+&sdhci {
+	status = "disabled";
+};
+
+&sdmmc0 {
+	status = "disabled";
+};
