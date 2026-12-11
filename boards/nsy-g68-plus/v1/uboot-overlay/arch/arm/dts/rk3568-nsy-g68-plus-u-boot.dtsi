@@ -35,7 +35,7 @@
 	maximum-speed = "high-speed";
 };
 
-&u2phy0_otg {
+&usb2phy0_otg {
 	status = "okay";
 };
 
