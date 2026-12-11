@@ -137,6 +137,34 @@ jobs:
           if [[ "$RKDEV_COMMAND" != boot ]]; then
             python3 .rkdev/tools/rkdev.py verify --board "$board" --profile "$RKDEV_PROFILE" --image "out/$image.img"
           fi
+      - name: Verify SPI loader structure
+        if: steps.firmware.outputs.profile == 'spi'
+        shell: bash
+        env:
+          RKDEV_PROFILE_RESOLVED: ${{ steps.firmware.outputs.profile }}
+        run: |
+          python3 - <<'EOF'
+          import struct, hashlib, json, glob, os
+          board = os.environ["RKDEV_BOARD"]
+          profile = os.environ["RKDEV_PROFILE_RESOLVED"]
+          off = json.load(open(f"boards/{board}/v1/board.json"))["profiles"][profile]["loader"]["offset"]
+          path = glob.glob("out/u-boot-rockchip-spi.bin")[0]
+          d = open(path, "rb").read()
+          h = d[off:off + 2048]
+          assert h[:4] == b"RKNS", f"v2 header missing at {hex(off)}"
+          nimage = struct.unpack("<I", h[8:12])[0] >> 16
+          assert nimage == 2, f"expected TPL+SPL images, got {nimage}"
+          for i in range(nimage):
+              sao = struct.unpack("<I", h[120 + i * 88:124 + i * 88])[0]
+              size = (sao >> 16) * 512
+              soff = (sao & 0xFFFF) * 512
+              assert size > 0, f"image[{i}] is empty (TPL/DDR blob missing?)"
+              calc = hashlib.sha256(d[off + soff:off + soff + size]).hexdigest()
+              hdr = h[120 + i * 88 + 24:120 + i * 88 + 56].hex()
+              assert calc == hdr, f"image[{i}] SHA256 mismatch"
+              print(f"image[{i}]: size={size} at {hex(off + soff)} sha256 OK")
+          print(f"SPI loader structure OK: v2 header at {hex(off)}")
+          EOF
       - name: Package verified firmware
         if: inputs.command == 'build'
         env:

@@ -42,3 +42,19 @@
 &pcie30phy {
 	status = "okay";
 };
+
+/*
+ * The RK3568 BootROM reads the idblock (v2 header + TPL + SPL) from SPI NOR
+ * at 0x10000. Verified against the factory firmware dump: its v2 header sits
+ * at 0x10000 while 0x0..0xFFFF only holds the GPT. The rk356x default puts
+ * the rksd image at 0x8000, which the BootROM never reads, so move it.
+ */
+#ifdef CONFIG_ROCKCHIP_SPI_IMAGE
+&binman {
+	simple-bin-spi {
+		mkimage {
+			offset = <0x10000>;
+		};
+	};
+};
+#endif

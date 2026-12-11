@@ -8,8 +8,8 @@
   "default_profile": "spi",
   "firmware": {
     "ddr": {
-      "url": "https://raw.githubusercontent.com/rockchip-linux/rkbin/master/bin/rk35/rk3568_ddr_1560MHz_v1.26.bin",
-      "sha256": "acb4e054298f0f0c8471dd3d45de07a1c77b67e687ec6e77ede365a087f1d95a"
+      "path": "firmware/rk3568-ddr-factory.bin",
+      "sha256": "611709ba085d2f4248cf9b9f0264122f43e1eea1a5d60cbdf39087209ee65c06"
     },
     "bl31": {
       "url": "https://raw.githubusercontent.com/rockchip-linux/rkbin/master/bin/rk35/rk3568_bl31_v1.46.elf",
@@ -33,9 +33,9 @@
       "capacity": 33554432,
       "erase_size": 32768,
       "mtd_name": "spi5.0",
-      "loader": {
-        "offset": 32768,
-        "length": 4128768,
+   "loader": {
+    "offset": 65536,
+    "length": 4096000,
         "format": "rockchip-spi"
       },
       "environment": {
